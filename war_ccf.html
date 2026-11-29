@@ -602,6 +602,33 @@
   .menu-desc b{color:var(--cyan);}
 
   /* 响应式适配 */
+  /* 答题输入面板（CSP 技能用） */
+  .input-wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;}
+  .quiz-input{
+    flex:1;min-width:130px;padding:12px 16px;border-radius:10px;
+    border:2px solid rgba(0,240,255,.5);background:rgba(0,0,0,.35);color:#fff;
+    font-family:inherit;font-size:16px;font-weight:700;letter-spacing:.05em;outline:none;
+    box-shadow:inset 0 0 18px rgba(0,240,255,.08);
+  }
+  .quiz-input:focus{border-color:#66f8ff;box-shadow:0 0 22px rgba(0,240,255,.35),inset 0 0 18px rgba(0,240,255,.12);}
+  .quiz-submit{
+    padding:12px 26px;border-radius:10px;border:2px solid var(--cyan);cursor:pointer;
+    background:linear-gradient(180deg,rgba(0,240,255,.18),rgba(0,240,255,.04));color:var(--cyan);
+    font-family:inherit;font-size:15px;font-weight:800;letter-spacing:.08em;
+    box-shadow:0 5px 0 rgba(0,240,255,.18),0 0 20px rgba(0,240,255,.2);
+    transition:all .2s;
+  }
+  .quiz-submit:hover{transform:translateY(-2px);border-color:#fff;color:#fff;box-shadow:0 7px 0 rgba(0,240,255,.28),0 0 30px rgba(0,240,255,.4);}
+  .quiz-submit:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,240,255,.2);}
+  .quiz-board{
+    padding:14px 16px;border-radius:10px;border:1px solid rgba(255,0,102,.3);
+    background:rgba(255,0,102,.06);font-family:ui-monospace,monospace;font-size:18px;
+    letter-spacing:.2em;color:#ff8fb8;text-align:center;margin:2px 0;
+  }
+  .quiz-board b{color:#fff;font-size:20px;margin:0 4px;}
+  .action-hint{flex-wrap:wrap;}
+
+  /* 响应式适配 */
   @media(max-width:600px){
     .avatar-container{width:120px;height:120px;}
     .teleport-ring{width:170px;height:170px;margin:-85px 0 0 -85px;}
@@ -639,7 +666,7 @@
   <div class="start-card">
     <div class="rules-block">
       <p><span class="hl">▶ 游戏说明</span></p>
-      <p>你是一名Oier，正踏上讨伐<span class="hd">€€￡</span>的冒险之旅。此测试版本开放<span class="hk">挑战GESP小怪</span>玩法。</p>
+      <p>你是一名Oier，正踏上讨伐<span class="hd">€€￡</span>的冒险之旅。当前版本开放<span class="hk">挑战GESP小怪</span>与<span class="hk">挑战CSP精英怪</span>两大玩法。</p>
       <p><span class="hl">▶ 核心机制</span></p>
       <p>每回合战斗分两步：<span class="hk">第一步使用食物或药水</span>，<span class="hk">第二步选择攻击方式</span>。战斗结束后血量自动回满。</p>
       <p><span class="hl">▶ 武器系统</span></p>
@@ -650,6 +677,8 @@
       <p><span class="hl">▶ 道具系统</span></p>
       <p>三种食物（美味/普通/发霉）回复不等生命值；三种药水（治疗/力量/闪避）提供特殊效果；附魔书永久强化属性。</p>
       <p><span class="hd">⚠ 死亡惩罚：</span>挑战小怪死亡会随机清空食物、药水或弹药中的一项！</p>
+      <p><span class="hl">▶ 精英怪挑战</span></p>
+      <p>CSP-J（200血）与CSP-S（350血）会使用<span class="hk">小木棍</span>、<span class="hk">扑克牌</span>、<span class="hk">策略游戏</span>等技能，答错将受重创；击败CSP-S可获维修包与<span class="hk">€€￡的初级宝库</span>。</p>
     </div>
     <div class="start-divider"></div>
     <button class="glow-btn" id="btn-start">
@@ -784,8 +813,11 @@ const state = {
   // 战斗临时状态
   inBattle:false,
   enemyHp:0, enemyMaxHp:0, enemyAtk:0, enemyLevel:0,
+  enemyType:'gesp',        // 敌人类型：gesp / cspj / csps
+  enemyName:'GESP 1级怪',  // 敌人显示名
+  starMul:1,               // 星战减免系数（CSP-S 专用）
   turn:1, strBuff:0, fstBuff:0,
-  phase:'menu' // menu / consume / attack / gesp-cleared
+  phase:'menu' // menu / battle / gesp-cleared / csp-cleared
 };
 
 // ============ DOM 引用 ============
@@ -818,14 +850,14 @@ function updateUI(){
   // 敌人HP
   if(state.inBattle){
     $('enemy-panel').style.display = '';
-    $('e-name').textContent = `👾 GESP ${state.enemyLevel}级怪`;
-    $('e-hp').textContent = Math.max(0, state.enemyHp);
+    $('e-name').textContent = '👾 ' + state.enemyName;
+    $('e-hp').textContent = Math.max(0, Math.round(state.enemyHp));
     $('e-maxhp').textContent = state.enemyMaxHp;
-    const ePct = Math.max(0, state.enemyHp/state.enemyMaxHp*100);
+    const ePct = Math.max(0, Math.min(100, state.enemyHp/state.enemyMaxHp*100));
     $('e-hpbar').style.width = ePct + '%';
     $('e-hpbar').classList.toggle('low', ePct < 30);
     $('stage-label').textContent = '战 斗 中';
-    $('stage-num').textContent = `L${state.enemyLevel}`;
+    $('stage-num').textContent = state.enemyType==='csps' ? 'CSP-S' : (state.enemyType==='cspj' ? 'CSP-J' : 'L'+state.enemyLevel);
   } else {
     $('enemy-panel').style.display = 'none';
     $('stage-label').textContent = state.phase === 'gesp-cleared' ? '通 关' : '主 菜 单';
@@ -917,7 +949,7 @@ function showMainMenu(){
     hint: '请选择你要进行的行动：',
     items: [
       {icon:'⚔️', title:'挑战GESP小怪', desc:'连续挑战8只递进难度小怪，掉落装备和道具', color:'btn-crimson', onClick: startGesp},
-      {icon:'👹', title:'挑战CSP精英怪', desc:'测试版本暂未开放', color:'btn-disabled', disabled:true},
+      {icon:'👹', title:'挑战CSP精英怪', desc:'挑战CSP-J与CSP-S两只精英怪，技能多变、掉落丰厚', color:'btn-purple', onClick: startCsp},
       {icon:'🛠️', title:'修复道路', desc:'测试版本暂未开放', color:'btn-disabled', disabled:true},
       {icon:'💀', title:'挑战Boss €€￡', desc:'测试版本暂未开放', color:'btn-disabled', disabled:true},
       {icon:'🍬', title:'前往糖果店', desc:'测试版本暂未开放', color:'btn-disabled', disabled:true},
@@ -939,6 +971,9 @@ function startGesp(){
 }
 
 function nextGespEnemy(level){
+  state.enemyType = 'gesp';
+  state.enemyName = 'GESP ' + level + '级怪';
+  state.starMul = 1;
   state.enemyLevel = level;
   state.enemyHp = 20 + level*5;
   state.enemyMaxHp = state.enemyHp;
@@ -947,9 +982,7 @@ function nextGespEnemy(level){
   state.turn = 1;
   state.strBuff = 0;
   state.fstBuff = 0;
-  // 【已修复】血量不再每只小怪开始时回满：整场挑战期间血量持续保留，
-  // 只有打完所有 8 只小怪（通关 gespClear）或死亡结算后才回满。
-  if(level === 1) state.hp = state.xl; // 仅在挑战开始时回满一次
+  state.hp = state.xl; // 每只怪开始前回满血（原作逻辑：一轮战斗结束后回满）
   logSep();
   log(`⚔️ 遭遇 ${level} 级GESP怪！血量${state.enemyMaxHp}，攻击${state.enemyAtk}`, 'enemy');
   updateUI();
@@ -1033,13 +1066,24 @@ function startAttackPhase(){
   });
 }
 
+// 星战判定（CSP-S 专属：被攻击时 30% 概率将本次伤害减免至 45%）
+function rollStarWard(){
+  state.starMul = 1;
+  if(state.enemyType === 'csps' && rand(1,10) <= 3){
+    state.starMul = 0.45;
+    log('🌀 [星战]触发了！本次攻击伤害被减免至45%！', 'warn');
+  }
+}
+
 function applyDamage(dmg, buffed){
-  const finalDmg = buffed && state.strBuff>0 ? dmg*2 : dmg;
-  state.enemyHp -= finalDmg;
-  return finalDmg;
+  let final = Math.floor(dmg * state.starMul);
+  if(buffed && state.strBuff>0) final *= 2;
+  state.enemyHp -= final;
+  return final;
 }
 
 function attackShh(){
+  rollStarWard();
   const isCrit = rand(1,100) <= state.bjgl;
   let dmg;
   if(isCrit){
@@ -1050,22 +1094,24 @@ function attackShh(){
     dmg = applyDamage(base, true);
     log(`💻 你使用暴力代码攻击，造成 ${dmg} 点伤害`, 'player');
   }
-  log(`敌人剩余HP：${Math.max(0,state.enemyHp)}`, 'enemy');
+  log(`敌人剩余HP：${Math.max(0, Math.round(state.enemyHp))}`, 'enemy');
   if(state.enemyHp <= 0) return enemyDefeated();
   enemyTurn();
 }
 
 function attackQs(){
   state.zd--;
+  rollStarWard();
   const dmg = applyDamage(state.qs, true);
   log(`📜 你使用算法攻击，造成 ${dmg} 点固定伤害`, 'purple');
   log(`剩余算法：${state.zd}`);
-  log(`敌人剩余HP：${Math.max(0,state.enemyHp)}`, 'enemy');
+  log(`敌人剩余HP：${Math.max(0, Math.round(state.enemyHp))}`, 'enemy');
   if(state.enemyHp <= 0) return enemyDefeated();
   enemyTurn();
 }
 
 function attackBl(){
+  rollStarWard();
   const backfire = rand(1,100) <= state.gl;
   if(backfire){
     const hurt = rand(50,100);
@@ -1077,7 +1123,7 @@ function attackBl(){
   } else {
     const dmg = applyDamage(state.bl, true);
     log(`🤬 你使用暴戾代码，造成 ${dmg} 点高伤害！`, 'crimson');
-    log(`敌人剩余HP：${Math.max(0,state.enemyHp)}`, 'enemy');
+    log(`敌人剩余HP：${Math.max(0, Math.round(state.enemyHp))}`, 'enemy');
     if(state.enemyHp <= 0) return enemyDefeated();
   }
   enemyTurn();
@@ -1085,13 +1131,14 @@ function attackBl(){
 
 function attackSl(){
   state.sl--;
+  rollStarWard();
   log('🎖️ 你呼叫了总司令支援...', 'gold');
   log('不 可 以 ， 总 司 令 ！！！！！', 'big');
   const trigger = rand(1,100) <= 45;
   if(trigger){
     const dmg = applyDamage(150, true);
     log(`✨ 总司令天降正义！造成 ${dmg} 点巨额伤害！`, 'crit');
-    log(`敌人剩余HP：${Math.max(0,state.enemyHp)}`, 'enemy');
+    log(`敌人剩余HP：${Math.max(0, Math.round(state.enemyHp))}`, 'enemy');
     if(state.enemyHp <= 0) return enemyDefeated();
   } else {
     log('💨 总司令放了鸽子，什么也没发生...', 'warn');
@@ -1103,21 +1150,28 @@ function attackSl(){
 function enemyTurn(){
   updateUI();
   if(state.fstBuff > 0){
-    log(`🛡️ 闪避生效！你免疫了敌人的攻击`, 'heal');
-  } else {
-    const isCrit = rand(1,10) === 1; // 10%暴击
-    let dmg = state.enemyAtk;
-    if(isCrit) dmg = Math.floor(dmg * 1.5);
-    state.hp -= dmg;
-    if(isCrit){
-      log(`👾 敌人暴击！对你造成 ${dmg} 点伤害`, 'crit');
-    } else {
-      log(`👾 敌人攻击你，造成 ${dmg} 点伤害`, 'enemy');
-    }
-    log(`你当前HP：${Math.max(0,state.hp)}`, state.hp<state.xl*0.3?'crimson':'player');
-    if(state.hp <= 0) return handlePlayerDeath();
+    log(`🛡️ 闪避生效！你免疫了敌人的行动`, 'heal');
+    return endTurn();
   }
-  // buff回合递减
+  if(state.enemyType === 'cspj') return cspJEnemyTurn();
+  if(state.enemyType === 'csps') return cspSEnemyTurn();
+  // GESP 小怪
+  const isCrit = rand(1,10) === 1; // 10%暴击
+  let dmg = state.enemyAtk;
+  if(isCrit) dmg = Math.floor(dmg * 1.5);
+  state.hp -= dmg;
+  if(isCrit){
+    log(`👾 敌人暴击！对你造成 ${dmg} 点伤害`, 'crit');
+  } else {
+    log(`👾 敌人攻击你，造成 ${dmg} 点伤害`, 'enemy');
+  }
+  log(`你当前HP：${Math.max(0,state.hp)}`, state.hp<state.xl*0.3?'crimson':'player');
+  if(state.hp <= 0) return handlePlayerDeath();
+  endTurn();
+}
+
+// 回合收尾：buff递减、回合数+1、进入下一回合的道具阶段
+function endTurn(){
   if(state.strBuff > 0) state.strBuff--;
   if(state.fstBuff > 0) state.fstBuff--;
   state.turn++;
@@ -1126,6 +1180,8 @@ function enemyTurn(){
 }
 
 function enemyDefeated(){
+  if(state.enemyType === 'cspj') return cspJDefeated();
+  if(state.enemyType === 'csps') return cspSDefeated();
   const lv = state.enemyLevel;
   logSep();
   log(`🎉 你击败了 ${lv} 级GESP怪！`, 'big');
@@ -1215,14 +1271,8 @@ function gespClear(){
   state.phase = 'gesp-cleared';
   logSep();
   logBig('🏆 GESP 挑战通关！', 'big');
-  const finalRoll = rand(0,1);
-  if(finalRoll === 0){
-    state.wx++;
-    log(`🎁 通关奖励：维修包 x1，现有${state.wx}个`, 'gold');
-  } else {
-    log('🎁 通关奖励：附魔书 x1', 'gold');
-    applyEnchant();
-  }
+  log('🎁 通关奖励：附魔书 x1', 'gold');
+  applyEnchant();
   state.hp = state.xl;
   updateUI();
   setTimeout(()=>{
@@ -1250,8 +1300,266 @@ function handlePlayerDeath(){
   state.hp = state.xl;
   updateUI();
   setTimeout(()=>{
-    showModal('💀 挑战失败', `你被GESP小怪击败了！<br><span class="punish">${punishText}</span>`, ()=>showMainMenu(), false);
+    showModal('💀 挑战失败', `你被敌人击败了！<br><span class="punish">${punishText}</span>`, ()=>showMainMenu(), false);
   }, 600);
+}
+
+// ============ CSP 精英怪 ============
+// 小木棍答案表：索引=小木棍数量，值=能拼出的最小数
+const STICK = [0,0,1,7,4,2,6,8,10,18,22];
+
+function startCsp(){
+  logSep();
+  logBig('=== CSP 精 英 怪 挑 战 ===');
+  log('CSP精英怪共有两只：CSP-J 与 CSP-S，实力依次递增。', 'warn');
+  log('CSP-J：200血，普攻10-15有25%双倍暴击，掌握[小木棍][扑克牌]，普攻后50%概率[接龙]追击');
+  log('CSP-S：350血，普攻20-30有15%双倍暴击，掌握[策略游戏][Emiya 家今天的饭]，被攻击时30%触发[星战]减免');
+  log('击败CSP-J会大量掉落补给并回满血量，随后迎战CSP-S；击败CSP-S可获得维修包与[€€￡的初级宝库]');
+  logBig('--- 挑战开始！ ---');
+  state.phase = 'battle';
+  startCspJ();
+}
+
+function startCspJ(){
+  state.enemyType = 'cspj';
+  state.enemyName = 'CSP-J 精英怪';
+  state.enemyHp = 200;
+  state.enemyMaxHp = 200;
+  state.enemyAtk = 0;
+  state.starMul = 1;
+  state.inBattle = true;
+  state.turn = 1;
+  state.strBuff = 0;
+  state.fstBuff = 0;
+  state.hp = state.xl;
+  logSep();
+  log('⚔️ 遭遇 CSP-J 精英怪！血量200，普攻10-15，25%双倍暴击', 'enemy');
+  updateUI();
+  startConsumePhase();
+}
+
+function startCspS(){
+  state.enemyType = 'csps';
+  state.enemyName = 'CSP-S 精英怪';
+  state.enemyHp = 350;
+  state.enemyMaxHp = 350;
+  state.enemyAtk = 0;
+  state.starMul = 1;
+  state.inBattle = true;
+  state.turn = 1;
+  state.strBuff = 0;
+  state.fstBuff = 0;
+  state.hp = state.xl;
+  logSep();
+  log('⚔️ 遭遇 CSP-S 精英怪！血量350，普攻20-30，15%双倍暴击，30%星战减免', 'enemy');
+  updateUI();
+  startConsumePhase();
+}
+
+// 渲染纯输入面板（小木棍）
+function renderInput(hint, placeholder, onSubmit){
+  updateUI();
+  const area = $('action-area');
+  area.innerHTML = '';
+  const hintEl = document.createElement('div');
+  hintEl.className = 'action-hint';
+  hintEl.textContent = hint;
+  area.appendChild(hintEl);
+  const wrap = document.createElement('div');
+  wrap.className = 'input-wrap';
+  wrap.innerHTML = '<input type="number" class="quiz-input" id="quiz-input" placeholder="' + placeholder + '"><button class="quiz-submit" id="quiz-submit">提 交</button>';
+  area.appendChild(wrap);
+  const submit = () => {
+    const raw = $('quiz-input').value;
+    if(raw === '') return;
+    onSubmit(parseInt(raw,10));
+  };
+  $('quiz-submit').onclick = submit;
+  $('quiz-input').onkeydown = e => { if(e.key === 'Enter') submit(); };
+  $('quiz-input').focus();
+}
+
+// 渲染带数字题面的输入面板（策略游戏）
+function renderInputBoard(hint, rows, placeholder, onSubmit){
+  updateUI();
+  const area = $('action-area');
+  area.innerHTML = '';
+  const hintEl = document.createElement('div');
+  hintEl.className = 'action-hint';
+  hintEl.textContent = hint;
+  area.appendChild(hintEl);
+  rows.forEach(r => {
+    const board = document.createElement('div');
+    board.className = 'quiz-board';
+    board.innerHTML = r.map(v => '<b>' + v + '</b>').join('&nbsp;&nbsp;');
+    area.appendChild(board);
+  });
+  const wrap = document.createElement('div');
+  wrap.className = 'input-wrap';
+  wrap.innerHTML = '<input type="number" class="quiz-input" id="quiz-input" placeholder="' + placeholder + '"><button class="quiz-submit" id="quiz-submit">提 交</button>';
+  area.appendChild(wrap);
+  const submit = () => {
+    const raw = $('quiz-input').value;
+    if(raw === '') return;
+    onSubmit(parseInt(raw,10));
+  };
+  $('quiz-submit').onclick = submit;
+  $('quiz-input').onkeydown = e => { if(e.key === 'Enter') submit(); };
+  $('quiz-input').focus();
+}
+
+// CSP-J 的敌人回合
+function cspJEnemyTurn(){
+  const op = rand(0,3);
+  if(op <= 1){
+    // 普攻（50%）：伤害[10,15]，25%双倍暴击
+    let xx = rand(10,15);
+    const isCrit = rand(0,3) === 0;
+    if(isCrit) xx *= 2;
+    state.hp -= xx;
+    if(isCrit) log(`👹 CSP-J 触发暴击！对你造成 ${xx} 点伤害`, 'crit');
+    else log(`👹 CSP-J 对你造成 ${xx} 点伤害`, 'enemy');
+    if(op === 0){ // op=0（50%）触发接龙
+      const extra = Math.floor(xx/2);
+      state.hp -= extra;
+      log(`👹 CSP-J 触发[接龙]！追加 ${extra} 点伤害`, 'enemy');
+    }
+    log(`你当前HP：${Math.max(0,state.hp)}`, state.hp<state.xl*0.3?'crimson':'player');
+    if(state.hp <= 0) return handlePlayerDeath();
+    return endTurn();
+  }
+  if(op === 2){
+    // 扑克牌（25%）
+    log('👹 CSP-J 使用技能：[扑克牌]！', 'warn');
+    const xx = rand(3,15);
+    let dmg, label;
+    if(xx <= 10){ dmg = xx*2; label = '数字牌 ' + xx; }
+    else if(xx === 11){ dmg = 33; label = '王子'; }
+    else if(xx === 12){ dmg = 36; label = '皇后'; }
+    else if(xx === 13){ dmg = 39; label = '国王'; }
+    else if(xx === 14){ dmg = 56; label = 'A'; }
+    else { dmg = 60; label = '2'; }
+    state.hp -= dmg;
+    log(`👹 CSP-J 抽到了 ${label}，对你造成 ${dmg} 点伤害`, 'enemy');
+    log(`你当前HP：${Math.max(0,state.hp)}`, state.hp<state.xl*0.3?'crimson':'player');
+    if(state.hp <= 0) return handlePlayerDeath();
+    return endTurn();
+  }
+  // 小木棍（25%）：等待玩家答题
+  log('👹 CSP-J 使用技能：[小木棍]！', 'warn');
+  const n = rand(2,10);
+  renderInput(
+    `小木棍 · CSP-J：${n} 根小木棍能拼出的最小数是多少？`,
+    '输入你的答案',
+    ans => {
+      if(ans === STICK[n]){
+        log(`✅ 回答正确！${n} 根小木棍最小能拼出 ${STICK[n]}`, 'heal');
+      } else {
+        state.hp -= 100;
+        log(`❌ 回答错误！正确答案是 ${STICK[n]}，你受到 100 点伤害`, 'crit');
+        log(`你当前HP：${Math.max(0,state.hp)}`, 'crimson');
+        updateUI();
+        if(state.hp <= 0) return handlePlayerDeath();
+      }
+      endTurn();
+    }
+  );
+}
+
+// CSP-S 的敌人回合
+function cspSEnemyTurn(){
+  const op = rand(1,10);
+  if(op <= 5){
+    // 普攻（50%）：伤害[20,30]，15%双倍暴击
+    let xx = rand(20,30);
+    const isCrit = rand(0,19) <= 2;
+    if(isCrit) xx *= 2;
+    state.hp -= xx;
+    if(isCrit) log(`👹 CSP-S 触发暴击！对你造成 ${xx} 点伤害`, 'crit');
+    else log(`👹 CSP-S 对你造成 ${xx} 点伤害`, 'enemy');
+    log(`你当前HP：${Math.max(0,state.hp)}`, state.hp<state.xl*0.3?'crimson':'player');
+    if(state.hp <= 0) return handlePlayerDeath();
+    return endTurn();
+  }
+  if(op <= 9){
+    // 策略游戏（40%）
+    log('👹 CSP-S 使用技能：[策略游戏]！', 'warn');
+    const a1 = rand(-10,9), a2 = rand(-10,9), b1 = rand(-10,9), b2 = rand(-10,9);
+    const answer = Math.max(a1*b1, a1*b2, a2*b1, a2*b2);
+    renderInputBoard(
+      '策略游戏 · 从两行中各选一个数，使两者的乘积最大',
+      [[a1,a2],[b1,b2]],
+      '输入最大乘积',
+      ans => {
+        if(ans === answer){
+          log(`✅ 回答正确！最大乘积为 ${answer}`, 'heal');
+        } else {
+          state.hp -= 10000;
+          log(`❌ 回答错误！正确答案是 ${answer}，你受到 10000 点致命伤害`, 'crit');
+          updateUI();
+          if(state.hp <= 0) return handlePlayerDeath();
+        }
+        endTurn();
+      }
+    );
+    return;
+  }
+  // Emiya 家今天的饭（10%）：回复50血，上限450
+  log('👹 CSP-S 使用技能：[Emiya 家今天的饭]！', 'gold');
+  state.enemyHp = Math.min(450, state.enemyHp + 50);
+  state.enemyMaxHp = Math.max(state.enemyMaxHp, state.enemyHp);
+  log(`👹 CSP-S 恢复了 50 点血量，当前HP：${state.enemyHp}`, 'enemy');
+  updateUI();
+  return endTurn();
+}
+
+// CSP-J 击败结算
+function cspJDefeated(){
+  logSep();
+  logBig('🎉 你击败了 CSP-J！');
+  log('🧪 掉落了药水', 'purple');
+  dropPotion();
+  state.mw += 2; log(`获得 2 个美味的食物，现有 ${state.mw}`, 'heal');
+  state.pt += 3; log(`获得 3 个普通的食物，现有 ${state.pt}`, 'heal');
+  state.zd += 2; log(`获得 2 个算法，现有 ${state.zd}`, 'purple');
+  state.coin += 2; log(`获得 2 个金币，现有 ${state.coin}`, 'gold');
+  if(rand(0,1) === 0){ state.mw++; log(`额外掉落：美味食物 x1，现有 ${state.mw}`, 'gold'); }
+  if(rand(0,1) === 0){ state.zd += 2; log(`额外掉落：算法 x2，现有 ${state.zd}`, 'gold'); }
+  if(rand(0,1) === 0){ log('额外掉落：药水 x1', 'gold'); dropPotion(); }
+  if(rand(0,1) === 0){ log('额外掉落：附魔书 x1', 'gold'); applyEnchant(); }
+  state.hp = state.xl;
+  updateUI();
+  log('🔄 战斗结束，血量回满，准备迎战 CSP-S...', 'heal');
+  setTimeout(startCspS, 1100);
+}
+
+// CSP-S 击败结算
+function cspSDefeated(){
+  logSep();
+  logBig('🎉 你击败了 CSP-S！');
+  log('🧪 掉落了 2 瓶药水', 'purple');
+  dropPotion(); dropPotion();
+  state.mw += 2; log(`获得 2 个美味的食物，现有 ${state.mw}`, 'heal');
+  state.pt += 3; log(`获得 3 个普通的食物，现有 ${state.pt}`, 'heal');
+  state.zd += 3; log(`获得 3 个算法，现有 ${state.zd}`, 'purple');
+  state.sl += 1; log(`获得 1 个总司令，现有 ${state.sl}`, 'gold');
+  state.coin += 3; log(`获得 3 个金币，现有 ${state.coin}`, 'gold');
+  log('📖 掉落了附魔书 x1', 'gold'); applyEnchant();
+  state.wx += 1; log(`🔧 获得 1 个维修包，现有 ${state.wx}`, 'gold');
+  if(rand(0,1) === 0){ state.mw += 2; log(`额外掉落：美味食物 x2，现有 ${state.mw}`, 'gold'); }
+  if(rand(0,1) === 0){ state.zd += 2; log(`额外掉落：算法 x2，现有 ${state.zd}`, 'gold'); }
+  if(rand(0,1) === 0){ log('额外掉落：附魔书 x1', 'gold'); applyEnchant(); }
+  if(rand(0,1) === 0){ state.sl += 1; log(`额外掉落：总司令 x1，现有 ${state.sl}`, 'gold'); }
+  const ccc = rand(5,10);
+  state.coin += ccc;
+  log(`🏦 你击败了 CSP-J 与 CSP-S，获得[€€￡的初级宝库]！获得 ${ccc} 个金币，现有 ${state.coin}`, 'gold');
+  state.inBattle = false;
+  state.phase = 'csp-cleared';
+  state.hp = state.xl;
+  updateUI();
+  setTimeout(()=>{
+    showModal('🏆 挑战成功', '你击败了 CSP-J 与 CSP-S 两只精英怪，成功通关CSP挑战，并开启了[€€￡的初级宝库]！', ()=>showMainMenu(), true);
+  }, 700);
 }
 
 // ============ 弹窗 ============
