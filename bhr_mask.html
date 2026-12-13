@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OI 图论学习笔记 · 最小生成树 / 最短路 / 网络流</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+:root{
+  --bg:#2a2614;
+  --panel:#332e15;
+  --panel2:#3a3518;
+  --line:#645929;
+  --vein:#aaa27a;
+  --text:#f1ebcd;
+  --dim:#c4bc93;
+  --node:#b6ae7c;
+  --fire:#ff3b0a;
+  --water:#00b3ff;
+  --glow:#dccd8d;
+  --card:rgba(0,0,0,.62);
+  --fill:rgba(0,0,0,.34);
+  --barA:rgba(0,0,0,.42);
+  --barB:rgba(0,0,0,.12);
+  --segW:25vw;
+  --segH:50vh;
+  --hlc:#fff8dc;
+  --hlbg:rgba(255,205,60,.42);
+  --keyc:#ffe27a;
+  --hotc:#ff8a6a;
+  --coolc:#79d6ff;
+  --badgebg:rgba(255,205,60,.20);
+  --badgebd:rgba(255,205,60,.45);
+  --badgefg:#ffe27a;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;margin:0;padding:0;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei',sans-serif;
+  -webkit-font-smoothing:antialiased;}
+.mono{font-family:'SF Mono','Menlo','Consolas','Courier New',monospace;}
+
+#stage{position:fixed;inset:0;display:grid;
+  grid-template-columns:minmax(0,46%) minmax(0,1fr);
+  grid-template-rows:1fr 1fr;
+  background:var(--bg);}
+.pane{position:relative;overflow:hidden;background:var(--panel);}
+#tl{grid-column:1;grid-row:1;border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+  display:flex;flex-direction:column;}
+#bl{grid-column:1;grid-row:2;border-right:1px solid var(--line);background:var(--bg);
+  display:flex;flex-direction:column;}
+#tl-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+#tl-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;
+  padding:10px 14px 6px 12px;scrollbar-width:thin;scrollbar-color:var(--line) rgba(0,0,0,.22);}
+#tl-scroll::-webkit-scrollbar{width:9px;}
+#tl-scroll::-webkit-scrollbar-track{background:rgba(0,0,0,.22);border-radius:5px;}
+#tl-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px;border:1px solid rgba(0,0,0,.3);}
+#tl-scroll::-webkit-scrollbar-thumb:hover{background:var(--glow);}
+#rt{grid-column:2;grid-row:1 / span 2;background:var(--panel2);}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:4px 10px;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,var(--barA),var(--barB));}
+
+#bigtitle{font-weight:900;letter-spacing:.02em;font-size:clamp(20px,2.2vw,30px);line-height:1.14;
+  color:#ffffff;flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:break-word;
+  text-shadow:0 0 4px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.4);}
+
+.ctrls{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.dot{width:16px;height:16px;border-radius:50%;border:1px solid var(--line);cursor:pointer;padding:0;
+  background:var(--panel2);}
+.dot[data-theme="forest"]{background:#3a3518;}
+.dot[data-theme="stone"]{background:#3f3f45;}
+.dot[data-theme="night"]{background:#141a26;}
+.dot[data-theme="water"]{background:#123549;}
+.dot[aria-pressed="true"]{outline:2px solid var(--glow);outline-offset:2px;}
+#pick{width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;}
+.pickwrap{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);}
+
+/* ---- 左上：文字墙 ---- */
+#jargon{column-count:2;column-gap:14px;
+  font-size:12.5px;line-height:1.52;color:var(--dim);white-space:normal;margin:0;padding:0;}
+#jargon li,#more li{list-style:none;margin:0 0 5px 0;break-inside:avoid;}
+.jtag{color:var(--vein);}
+
+/* 高亮：重点 */
+.hl{background:linear-gradient(transparent 52%,var(--hlbg) 52%);
+  color:var(--hlc);font-weight:700;border-radius:2px;padding:0 1px;}
+.key{color:var(--keyc);font-weight:900;}
+.hot{color:var(--hotc);font-weight:800;}
+.cool{color:var(--coolc);font-weight:800;}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:0 5px;border-radius:3px;
+  background:var(--badgebg);color:var(--badgefg);border:1px solid var(--badgebd);}
+#more{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);
+  font-size:12.5px;line-height:1.52;color:var(--dim);}
+#more h4{margin:9px 0 4px;font-size:13.5px;font-weight:900;color:#ffffff;letter-spacing:.03em;
+  border-left:3px solid var(--glow);padding-left:7px;break-inside:avoid;
+  text-shadow:0 0 4px rgba(0,0,0,.55);}
+#more h4:first-child{margin-top:0;}
+.eof{margin:9px 0 0;padding-top:7px;border-top:1px dashed var(--line);
+  font-size:11.5px;color:var(--vein);text-align:center;letter-spacing:.08em;}
+
+#chain-card{position:relative;flex:0 0 auto;left:auto;top:auto;transform:none;width:auto;
+  margin:0 10px 10px 10px;background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:6px 8px 2px 8px;backdrop-filter:blur(2px);}
+#chain-cap{font-size:13px;color:var(--text);display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  padding-bottom:4px;border-bottom:1px dashed var(--line);}
+.pill{display:inline-flex;align-items:center;gap:4px;}
+.pill i{width:8px;height:8px;border-radius:50%;display:inline-block;}
+#chain-msg{margin-left:auto;color:var(--glow);font-weight:700;}
+#chain{display:block;width:100%;height:126px;}
+
+/* ---- 左下：代码 ---- */
+#code-name{font-size:16px;font-weight:900;color:#ffffff;
+  text-shadow:0 0 4px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.4);}
+#code-stat{font-size:12px;color:var(--dim);}
+#codeViewport{position:relative;flex:1;min-height:0;overflow:hidden;background:
+  repeating-linear-gradient(to bottom,rgba(0,0,0,.16) 0 1px,transparent 1px 2px);}
+#codeTrack{position:absolute;left:0;top:0;width:100%;will-change:transform;}
+#codeTrack.run{animation:codeScroll 60s linear infinite;}
+@keyframes codeScroll{from{transform:translateY(0);}to{transform:translateY(-50%);}}
+.code{margin:0;padding:0 0 0 10px;font-family:'SF Mono','Menlo','Consolas','Courier New',monospace;
+  font-size:14px;line-height:1.58;white-space:pre;color:var(--text);}
+.c-kw{color:#c792ea;}
+.c-typ{color:#82aaff;}
+.c-num{color:#f78c6c;}
+.c-str{color:#c3e88d;}
+.c-cmt{color:var(--dim);font-style:italic;}
+
+/* ---- 右侧：图论演示 ---- */
+#rt-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;cursor:grab;}
+#rt-canvas.grabbing{cursor:grabbing;}
+.rt-head{position:absolute;left:0;right:var(--segW);top:0;padding:7px 12px;display:flex;
+  align-items:center;justify-content:space-between;gap:12px;pointer-events:none;
+  background:linear-gradient(180deg,var(--barA),transparent);}
+.rt-title{font-size:17px;font-weight:900;letter-spacing:.04em;color:#ffffff;
+  flex:1 1 auto;min-width:0;overflow-wrap:break-word;line-height:1.2;
+  text-shadow:0 0 4px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.4);}
+#hud{font-family:'SF Mono','Menlo','Consolas','Courier New',monospace;font-size:13.5px;
+  font-weight:700;color:var(--text);text-align:right;line-height:1.55;}
+.rt-foot{position:absolute;left:0;right:0;bottom:0;padding:6px 12px;display:flex;gap:16px;
+  align-items:center;font-size:12.5px;color:var(--dim);pointer-events:none;
+  background:linear-gradient(0deg,var(--barA),transparent);}
+.rt-foot .k{color:var(--vein);}
+
+/* ---- 右上：线段树（模拟游戏台阶） ---- */
+#segtree{position:fixed;right:0;top:0;width:var(--segW);height:var(--segH);z-index:30;
+  display:flex;flex-direction:column;background:var(--card);
+  border-left:1px solid var(--line);border-bottom:1px solid var(--line);
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
+.seg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:5px 10px;border-bottom:1px solid var(--line);
+  background:linear-gradient(90deg,var(--barA),var(--barB));}
+.seg-title{font-size:15px;font-weight:900;letter-spacing:.04em;color:#ffffff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 0 4px rgba(0,0,0,.6),0 1px 2px rgba(0,0,0,.4);}
+#seg-range{font-family:'SF Mono','Menlo','Consolas','Courier New',monospace;
+  font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;}
+#seg-canvas{flex:1;min-height:0;display:block;width:100%;}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- ============ 左上 ============ -->
+  <div id="tl" class="pane">
+    <div class="bar">
+      <div id="bigtitle">最小生成树优化dijkstra网络流DP</div>
+      <div class="ctrls">
+        <button class="dot" data-theme="forest" aria-pressed="true" title="森林土 · 游戏同款"></button>
+        <button class="dot" data-theme="stone" aria-pressed="false" title="石壁灰"></button>
+        <button class="dot" data-theme="night" aria-pressed="false" title="夜空黑"></button>
+        <button class="dot" data-theme="water" aria-pressed="false" title="深水蓝"></button>
+        <span class="pickwrap">取色<input type="color" id="pick" value="#3a3518" title="吸管取色"></span>
+      </div>
+    </div>
+    <div id="tl-body">
+    <div id="tl-scroll">
+    <ul id="jargon">
+      <li>最小生成树 Prim 稠密图 O(n^2) · Kruskal 稀疏图 O(m log m) + 并查集按秩合并</li>
+      <li>dijkstra 堆优化 O(m log n) · 斐波那契堆 O(m + n log n) · 势能分析摊还</li>
+      <li><span class="hot">SPFA 已死</span>但负环判定还在 · SLF / LLL 卡得掉 · <span class="hl">cnt &gt; n 判负环</span></li>
+      <li>网络流 Dinic 多路增广 · 当前弧优化 · 分层图 O(n^2 m) 理论上界</li>
+      <li><span class="hl">最小割 = 最大流</span> · 平面图对偶 · 割边集与点覆盖 Kőnig 定理</li>
+      <li>状压 DP 子集枚举 3^n · 枚举子集的子集 <span class="key">O(3^n) 均摊 2^n</span></li>
+      <li>SOS DP 高维前缀和 · 超集和 · 子集卷积 O(2^n n^2)</li>
+      <li>树上倍增 LCA · 树链剖分 · 轻重儿子 · 子树区间连续</li>
+      <li>LCT 动态树 · 维护路径信息 · access / makeroot / split 三件套</li>
+      <li>圆方树处理仙人掌图 · 虚树二分连通块 · 斯坦纳树状压 + 最短路</li>
+      <li>强连通分量 Tarjan · dfn / low · 缩点建 DAG 跑最长路</li>
+      <li>2-SAT 蕴含图 · 逆否边 · 拓扑序染色 · SCC 判可行</li>
+      <li>二分图匹配 匈牙利 O(nm) · HK 网络流 · 带权 KM 最小权匹配</li>
+      <li><span class="hl">Hall 定理</span> 完美匹配等价于任意子集邻域不小于其大小</li>
+      <li>一般图匹配 带花树 O(n^3) · Blossom 增广收缩奇环</li>
+      <li>欧拉路径 Hierholzer · 半欧拉图 · 奇点个数 0 或 2</li>
+      <li>哈密顿回路 NP · 状压 DP O(2^n n^2) · 必经点集约束</li>
+      <li>最短路 Johnson 全源重赋权 · 负权边势能 h[v] = h[u] + w</li>
+      <li>k 短路 A* 估价函数 · 反向图 dijkstra 做启发式</li>
+      <li>差分约束 不等式建边 · 三角不等式判负环 · 最长路转最短路</li>
+      <li>矩阵树定理 基尔霍夫矩阵 · <span class="key">生成树计数</span> · 带权邻接矩阵行列式</li>
+      <li>Prüfer 序列 计数 <span class="key">n^(n-2)</span> · 度数出现次数 d[idx] - 1</li>
+      <li>Cayley 公式 n^(n-2) · 完全图生成树计数</li>
+      <li>Kruskal 重构树 · 边权排序建树 · 子树内点权极值</li>
+      <li>瓶颈生成树 = 最小生成树 · 最小瓶颈路 · 次小生成树枚举替换边</li>
+      <li>次小生成树 树链最大值 / 严格次大值 · 环上最大边替换</li>
+      <li>Boruvka 生成树 O(m log n) · 每轮各连通块找最小出边</li>
+      <li>最小度限制生成树 · 破圈法 · WQS 二分 + DP 凸性</li>
+      <li>基环树 环上 DP + 树形 DP · 拆环断边分类讨论</li>
+      <li>支配树 Lengauer-Tarjan · 半支配点 · 必经点集</li>
+      <li>点双 / 边双 割点割边 桥 · 缩点后 LCA 求路径必经</li>
+      <li>平面图欧拉公式 <span class="key">V - E + F = 2</span> · 对偶图最短路转最小割</li>
+      <li>中国邮递员问题 一般图 奇点配对最小权匹配</li>
+      <li>费用流 SPFA 增广 · 势能 dijkstra · ZKW 重标号</li>
+      <li>全局最小割 Stoer-Wagner O(n^3) · 最大邻接搜索</li>
+      <li>度数序列 Havel-Hakimi · Erdős-Gallai 判定</li>
+      <li>谱图论 Laplacian 特征值 · 代数连通度 · Fiedler 向量</li>
+      <li>树上差分 点差分 / 边差分 · 前缀和还原 · 路径覆盖计数</li>
+      <li>换根 DP 二次扫描 · 子树答案向父亲转移 · 两次 dfs 求全树解</li>
+      <li>单调队列优化 DP · 决策单调性 · 斜率优化维护下凸壳</li>
+      <li>线性基 异或空间第 k 大 · 高斯消元 · 拉格朗日插值</li>
+      <li>莫队 O(n√m) · 树上莫队 · 带修改莫队三维排序</li>
+      <li>虚树构建 栈维护右链 · 关键点按 dfn 排序</li>
+      <li>长链剖分 O(n) 合并子树 · 按深度指针分配空间</li>
+      <li>点分治 每层 log · 路径统计容斥去重</li>
+      <li>上下界可行流 · 循环流消负环 · 附加源汇平衡流量</li>
+      <li>图的 k 着色判定 NP · 退火贪心上色 · 团覆盖与独立集</li>
+    </ul>
+
+    <div id="more">
+      <h4>重点速记 · 考前必背 <span class="badge">5 条</span></h4>
+      <ul>
+        <li><span class="hl">最小割 = 最大流</span>（最大流最小割定理）；点权最小割拆点 a → a′，边权取点权</li>
+        <li>最短路三兄弟：Dijkstra 不能负权 · Bellman-Ford 判负环 · Floyd 全源 <span class="key">O(n^3)</span></li>
+        <li>二分图无增广路 ⇔ 最大匹配；Hall 定理任意子集 <span class="key">|N(S)| ≥ |S|</span></li>
+        <li>MST 与瓶颈路：任意最小生成树的<span class="hl">瓶颈边集合相同</span>，次小生成树枚举替换边</li>
+        <li>计数类：Cayley <span class="key">n^(n-2)</span> · 矩阵树定理求带权生成树个数 · Prüfer 序列还原</li>
+      </ul>
+
+      <h4>复杂度速查 · 量级对照 <span class="badge">6 条</span></h4>
+      <ul>
+        <li>Dinic 一般图 <span class="key">O(n^2 m)</span>；单位容量二分图 O(m √n)</li>
+        <li>Kruskal <span class="key">O(m log m)</span> · Prim 堆优化 O(m log n) · 稠密图朴素 O(n^2)</li>
+        <li>SCC Tarjan <span class="key">O(n + m)</span> · 2-SAT 线性 · 支配树近线性</li>
+        <li>状压 DP <span class="key">O(2^n n)</span> · 子集枚举 O(3^n) · 子集卷积 O(2^n n^2)</li>
+        <li>树上莫队 <span class="key">O(n √n)</span> · 点分治 O(n log n) · 长链剖分 O(n)</li>
+        <li>匈牙利 <span class="key">O(nm)</span> · 带花树 O(n^3) · 费用流 SPFA 最坏 O(nm) 每轮</li>
+      </ul>
+
+      <h4>模板骨架 · 抄得走 <span class="badge">5 条</span></h4>
+      <ul>
+        <li>读入挂：fread 手写快读 · putchar 缓冲输出 · ios 关闭同步</li>
+        <li>并查集：路径压缩 + <span class="hl">按秩合并</span>，find 三行写完</li>
+        <li>Dinic：当前弧 cur[u] + 分层 dep，bfs 建层、dfs 增广</li>
+        <li>建图：add(u,v,w) 成对加边，<span class="key">正边 i，反边 i ^ 1</span></li>
+        <li>LCA：树上倍增 f[u][k]，先跳到同深度再同步上跳</li>
+      </ul>
+      <p class="eof">— 本页术语、重点与模板已全部展开 —</p>
+    </div>
+    </div>
+
+    <div id="chain-card">
+      <div id="chain-cap">
+        <span class="pill"><i style="background:var(--fire)"></i>p (fire) 每步 +1</span>
+        <span class="pill"><i style="background:var(--water)"></i>q (water) 每步 +2</span>
+        <span id="chain-msg">判环中…</span>
+      </div>
+      <canvas id="chain"></canvas>
+    </div>
+    </div>
+  </div>
+
+  <!-- ============ 左下 ============ -->
+  <div id="bl" class="pane">
+    <div class="bar">
+      <span id="code-name">solution.cpp — 编译中 (g++ -O2 -std=c++20)</span>
+      <span id="code-stat mono">WA on test 7</span>
+    </div>
+    <div id="codeViewport">
+      <pre id="codeSrc" class="code">#define int long long
+#pragma GCC optimize("O3,unroll-loops")
+#pragma GCC target("avx2,bmi,bmi2,lzcnt,popcnt")
+#include &lt;bits/stdc++.h&gt;
+using namespace std;
+
+const int N = 5e5 + 7, M = N &lt;&lt; 4;
+const long long INF = 0x3f3f3f3f3f3f3f3fLL;
+
+struct Edge { int u, v, w, nxt; } e[M], ee[M], tr[M];
+int head[N], h2[N], cnt = 1, tot, ans, n, m, S, T;
+int dep[N], cur[N], dis[N], vis[N], f[N][21], dfn[N], low[N];
+int stk[N], top, col[N], scc, siz[N], son[N], rk[N], fa[N], val[N];
+long long g[N], dp[1 &lt;&lt; 20], pw[1 &lt;&lt; 20], fw[N];
+bool inq[N], cut[M];
+vector&lt;int&gt; G[N], dag[N];
+
+inline void add(int u, int v, int w){
+    e[++cnt] = (Edge){u, v, w, head[u]}; head[u] = cnt;
+    e[++cnt] = (Edge){v, u, 0, head[v]}; head[v] = cnt;
+}
+
+template &lt;typename T&gt; inline void chkmin(T &amp;a, const T &amp;b){ a = a &lt; b ? a : b; }
+template &lt;typename T&gt; inline void chkmax(T &amp;a, const T &amp;b){ a = a &gt; b ? a : b; }
+
+namespace DINIC {
+    bool bfs(int s, int t){
+        memset(dep, 0, sizeof(int) * (n + 1));
+        queue&lt;int&gt; q; q.push(s); dep[s] = 1;
+        while(!q.empty()){
+            int u = q.front(); q.pop();
+            for(int i = head[u]; i; i = e[i].nxt){
+                int v = e[i].v;
+                if(e[i].w &gt; 0 &amp;&amp; !dep[v]) dep[v] = dep[u] + 1, q.push(v);
+            }
+        }
+        return dep[t] &gt; 0;
+    }
+    int dfs(int u, int t, int lim){
+        if(u == t || !lim) return lim;
+        int res = 0;
+        for(int &amp;i = cur[u]; i; i = e[i].nxt){
+            int v = e[i].v;
+            if(e[i].w &gt; 0 &amp;&amp; dep[v] == dep[u] + 1){
+                int k = dfs(v, t, min(lim, e[i].w));
+                if(!k) continue;
+                e[i].w -= k; e[i ^ 1].w += k; res += k; lim -= k;
+                if(!lim) break;
+            }
+        }
+        return res;
+    }
+    int run(int s, int t){
+        int flow = 0;
+        while(bfs(s, t)){
+            memcpy(cur, head, sizeof(int) * (n + 1));
+            flow += dfs(s, t, INF);
+        }
+        return flow;
+    }
+}
+
+struct Node {
+    int lc, rc, tag, key;
+    long long sum;
+    inline void pushup(){ sum = sum0(lc) + sum0(rc) + key; }
+};
+
+signed main(){
+    ios::sync_with_stdio(false); cin.tie(nullptr);
+    cin &gt;&gt; n &gt;&gt; m &gt;&gt; S &gt;&gt; T;
+    for(int i = 1, u, v, w; i &lt;= m; ++i){
+        cin &gt;&gt; u &gt;&gt; v &gt;&gt; w; add(u, v, w);
+    }
+    for(int i = 1; i &lt;= n; ++i) val[i] = i;
+    sort(val + 1, val + n + 1, [&amp;](int a, int b){ return f[a] &lt; f[b]; });
+    for(int k = 0; k &lt; 20; ++k)
+        for(int u = 1; u &lt;= n; ++u) f[u][k + 1] = f[f[u][k]][k];
+    if(DINIC::run(S, T) == (ans = accumulate(g + 1, g + n + 1, 0LL))) goto WA;
+    for(int i = 1; i &lt;= n; ++i) if(!dfn[i]) tarjan(i, i);
+    for(int msk = 1; msk &lt; (1 &lt;&lt; n); ++msk){
+        int low = msk &amp; -msk;
+        dp[msk] = dp[msk ^ low] + pw[low];
+        if(dp[msk] &gt; dp[msk ^ low]) chkmax(pw[msk], pw[msk ^ low] + 1);
+    }
+    else if(cut[e[i].v == v ? i : i ^ 1]) continue;
+WA: printf("%lld\n", ans); return 0;
+}</pre>
+    </div>
+  </div>
+
+  <!-- ============ 右侧 ============ -->
+  <div id="rt" class="pane">
+    <canvas id="rt-canvas"></canvas>
+    <div class="rt-head">
+      <div class="rt-title">MINIMUM SPANNING TREE · 实时重算</div>
+      <div id="hud">V=-- E=--<br>MST=--</div>
+    </div>
+    <div class="rt-foot">
+      <span><span class="k">●</span> fire <span id="cntF">0</span></span>
+      <span><span class="k">●</span> water <span id="cntW">0</span></span>
+      <span><span class="k">○</span> ordinary <span id="cntN">0</span></span>
+      <span>拖动任意节点 · 生成树当场重建</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ 右上：线段树 ============ -->
+<div id="segtree">
+  <div class="seg-bar">
+    <div class="seg-title">SEGMENT TREE · 台阶模拟</div>
+    <div id="seg-range">query [--, --]</div>
+  </div>
+  <canvas id="seg-canvas"></canvas>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var root = document.documentElement;
+var PAL = {};
+
+function readPal(){
+  var cs = getComputedStyle(root);
+  ['--bg','--panel','--panel2','--line','--vein','--text','--dim','--node','--fire','--water','--glow']
+    .forEach(function(k){ PAL[k] = cs.getPropertyValue(k).trim(); });
+}
+
+var DARKX = {'--card':'rgba(0,0,0,.62)','--fill':'rgba(0,0,0,.34)',
+             '--barA':'rgba(0,0,0,.42)','--barB':'rgba(0,0,0,.12)',
+             '--hlc':'#fff8dc','--hlbg':'rgba(255,205,60,.42)',
+             '--keyc':'#ffe27a','--hotc':'#ff8a6a','--coolc':'#79d6ff',
+             '--badgebg':'rgba(255,205,60,.20)','--badgebd':'rgba(255,205,60,.45)',
+             '--badgefg':'#ffe27a'};
+function withX(o){ var r = {}; for(var k in o) r[k] = o[k]; for(var j in DARKX) r[j] = DARKX[j]; return r; }
+
+var THEMES = {
+  forest: withX({'--bg':'#2a2614','--panel':'#332e15','--panel2':'#3a3518','--line':'#645929',
+           '--vein':'#aaa27a','--text':'#f1ebcd','--dim':'#c4bc93','--node':'#b6ae7c',
+           '--fire':'#ff3b0a','--water':'#00b3ff','--glow':'#dccd8d'}),
+  stone:  withX({'--bg':'#232326','--panel':'#2e2e33','--panel2':'#3f3f45','--line':'#5d5d66',
+           '--vein':'#b0b0bc','--text':'#f2f2f6','--dim':'#c9c9d4','--node':'#b9bec7',
+           '--fire':'#ff4a2a','--water':'#2ec6ff','--glow':'#dedee8'}),
+  night:  withX({'--bg':'#0a0c12','--panel':'#11141d','--panel2':'#141a26','--line':'#2c3350',
+           '--vein':'#7c88ad','--text':'#eef2ff','--dim':'#b3bcd8','--node':'#98a3c2',
+           '--fire':'#ff453a','--water':'#3ba7ff','--glow':'#9aa6d8'}),
+  water:  withX({'--bg':'#08202f','--panel':'#0d2b3d','--panel2':'#123549','--line':'#1d5a78',
+           '--vein':'#79b6d1','--text':'#eaf7ff','--dim':'#aacfe0','--node':'#93bbd0',
+           '--fire':'#ff5b2e','--water':'#25d0ff','--glow':'#82cbe6'})
+};
+
+function setVars(v){
+  for(var k in v){ root.style.setProperty(k, v[k]); }
+  readPal();
+}
+
+function hexToRgb(hex){
+  hex = hex.replace('#','');
+  if(hex.length === 3){ hex = hex.split('').map(function(c){return c + c;}).join(''); }
+  return [parseInt(hex.slice(0,2),16), parseInt(hex.slice(2,4),16), parseInt(hex.slice(4,6),16)];
+}
+function rgbToHsl(r,g,b){
+  r/=255; g/=255; b/=255;
+  var mx = Math.max(r,g,b), mn = Math.min(r,g,b), h = 0, s = 0, l = (mx + mn) / 2;
+  var d = mx - mn;
+  if(d > 0){
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if(mx === r){ h = ((g - b) / d + (g < b ? 6 : 0)); }
+    else if(mx === g){ h = ((b - r) / d + 2); }
+    else { h = ((r - g) / d + 4); }
+    h *= 60;
+  }
+  return [h, s, l];
+}
+function hsl(h,s,l){ return 'hsl(' + Math.round(h) + ',' + Math.round(s*100) + '%,' + Math.round(l*100) + '%)'; }
+function cl(x){ return Math.max(0.04, Math.min(0.94, x)); }
+
+function themeFromColor(hex){
+  var c = hexToRgb(hex);
+  var t = rgbToHsl(c[0], c[1], c[2]);
+  var h = t[0], s = t[1], l = t[2];
+  var light = l > 0.55;
+  return {
+    '--bg':      hsl(h, s, cl(l)),
+    '--panel':   hsl(h, s * 0.96, cl(l * (light ? 1.05 : 0.92))),
+    '--panel2':  hsl(h, s * 0.92, cl(l * (light ? 1.12 : 1.06))),
+    '--line':    hsl(h, s * 0.70, cl(l * (light ? 0.55 : 1.55))),
+    '--vein':    hsl(h, s * 0.55, cl(l * (light ? 0.35 : 2.60))),
+    '--text':    light ? hsl(h, Math.min(0.60, s * 0.60), 0.13) : hsl(h, Math.min(0.45, s * 0.45), 0.94),
+    '--dim':     light ? hsl(h, Math.min(0.50, s * 0.50), 0.34) : hsl(h, Math.min(0.40, s * 0.40), 0.78),
+    '--node':    light ? hsl(h, Math.min(0.60, s * 0.55), 0.42) : hsl(h, Math.min(0.50, s * 0.45), 0.66),
+    '--glow':    light ? hsl(h, Math.min(0.70, s * 0.65), 0.28) : hsl(h, Math.min(0.60, s * 0.55), 0.72),
+    '--card':    light ? 'rgba(255,255,255,.90)' : 'rgba(0,0,0,.62)',
+    '--fill':    light ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.34)',
+    '--barA':    light ? 'rgba(255,255,255,.65)' : 'rgba(0,0,0,.42)',
+    '--barB':    light ? 'rgba(255,255,255,.20)' : 'rgba(0,0,0,.12)',
+    '--fire':    '#ff3b0a',
+    '--water':   '#00b3ff',
+    '--hlc':     light ? '#231a02' : '#fff8dc',
+    '--hlbg':    light ? 'rgba(226,168,20,.58)' : 'rgba(255,205,60,.42)',
+    '--keyc':    light ? hsl(h, Math.min(0.85, s * 0.80), 0.30) : '#ffe27a',
+    '--hotc':    light ? hsl(12, 0.78, 0.36) : '#ff8a6a',
+    '--coolc':   light ? hsl(203, 0.85, 0.32) : '#79d6ff',
+    '--badgebg': light ? 'rgba(226,168,20,.34)' : 'rgba(255,205,60,.20)',
+    '--badgebd': light ? 'rgba(226,168,20,.66)' : 'rgba(255,205,60,.45)',
+    '--badgefg': light ? '#2c1f00' : '#ffe27a'
+  };
+}
+
+readPal();
+
+var dots = document.querySelectorAll('.dot');
+dots.forEach(function(d){
+  d.addEventListener('click', function(){
+    dots.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+    d.setAttribute('aria-pressed','true');
+    setVars(THEMES[d.dataset.theme]);
+  });
+});
+var pick = document.getElementById('pick');
+pick.addEventListener('input', function(){
+  dots.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+  setVars(themeFromColor(pick.value));
+});
+pick.addEventListener('change', function(){
+  dots.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+  setVars(themeFromColor(pick.value));
+});
+
+/* ================= 左上：链 + 双指针 ================= */
+(function(){
+  var cv = document.getElementById('chain');
+  if(!cv) return;
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  var N = 10;
+  var a = 0, b = 0, msgTimer = 0, resetTimer = 0;
+  var msg = document.getElementById('chain-msg');
+  var extras = [[1,3],[2,5],[4,7],[6,9],[0,6]];
+  var tick = 0;
+
+  function fit(){
+    DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    var r = cv.getBoundingClientRect();
+    W = Math.max(10, r.width); H = Math.max(10, r.height);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function pos(i){
+    var row = i <= 4 ? 0 : 1;
+    var k = i <= 4 ? i : 9 - i;
+    var padX = 32, padY = 38;
+    return { x: padX + k * ((W - 2 * padX) / 4), y: row ? H - padY : padY };
+  }
+
+  function rr(){ return Math.random(); }
+
+  function draw(){
+    if(!W) return;
+    ctx.clearRect(0, 0, W, H);
+    var line = PAL['--line'] || '#645929';
+    var text = PAL['--text'] || '#ded7b2';
+    var dim  = PAL['--dim']  || '#9b9470';
+    var fire = PAL['--fire'] || '#ff3b0a';
+    var water= PAL['--water']|| '#00b3ff';
+
+    for(var i = 0; i < N - 1; i++){
+      var p1 = pos(i), p2 = pos(i + 1);
+      ctx.beginPath();
+      ctx.strokeStyle = line;
+      ctx.lineWidth = 1.4;
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+      var mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      ctx.fillStyle = dim; ctx.font = '11.5px Consolas, monospace';
+      ctx.fillText('w=' + ((i * 3 + 1) % 9 + 1), mx + 3, my - 3);
+      var dx = p2.x - p1.x, dy = p2.y - p1.y, L = Math.hypot(dx, dy) || 1;
+      var ux = dx / L, uy = dy / L;
+      var tipX = p2.x - ux * 16, tipY = p2.y - uy * 16;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX - ux * 6 - uy * 4, tipY - uy * 6 + ux * 4);
+      ctx.lineTo(tipX - ux * 6 + uy * 4, tipY - uy * 6 - ux * 4);
+      ctx.closePath(); ctx.fillStyle = line; ctx.fill();
+    }
+
+    ctx.setLineDash([3, 4]);
+    extras.forEach(function(ed){
+      var p1 = pos(ed[0]), p2 = pos(ed[1]);
+      ctx.beginPath(); ctx.strokeStyle = dim; ctx.lineWidth = 1;
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    for(var j = 0; j < N; j++){
+      var q = pos(j);
+      var wob = Math.sin((tick * 0.06) + j * 1.9) * 1.8;
+      q.y += wob;
+      ctx.beginPath();
+      ctx.fillStyle = PAL['--fill'] || 'rgba(0,0,0,.5)'; ctx.strokeStyle = line;
+      ctx.lineWidth = 1.4;
+      ctx.arc(q.x, q.y, 14, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = text; ctx.font = 'bold 13px Consolas, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(j), q.x, q.y + 0.5);
+    }
+
+    var pa = pos(a), pb = pos(b);
+    var rp = Math.sin((tick * 0.06) + a * 1.9) * 1.8;
+    var rq = Math.sin((tick * 0.06) + b * 1.9) * 1.8;
+
+    function ring(p, ry, color, label){
+      ctx.beginPath();
+      ctx.strokeStyle = color; ctx.lineWidth = 3;
+      ctx.arc(p.x, p.y + ry, 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y + ry - 26);
+      ctx.lineTo(p.x - 5, p.y + ry - 34);
+      ctx.lineTo(p.x + 5, p.y + ry - 34);
+      ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      ctx.fillStyle = color; ctx.font = 'bold 12.5px Consolas, monospace';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillText(label, p.x + 26, p.y + ry + 4);
+    }
+    ring(pa, rp, fire, 'p');
+    ring(pb, rq, water, 'q');
+
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = dim; ctx.font = '11.5px Consolas, monospace';
+    ctx.fillText('head -> 0 -> 1 -> ... -> 9 -> NULL', 8, H - 8);
+    tick++;
+  }
+
+  function step(){
+    a = (a + 1) % N;
+    b = (b + 2) % N;
+    if(a === b){
+      if(msg) { msg.textContent = '相遇 @ ' + a + ' · 存在环'; msg.style.color = PAL['--water']; }
+      resetTimer = 3;
+    } else {
+      if(msg) { msg.textContent = 'p=' + a + '  q=' + b + ' · 未相遇'; msg.style.color = PAL['--glow']; }
+    }
+    if(resetTimer > 0){
+      resetTimer--;
+      if(resetTimer === 0){ a = 0; b = 0; }
+    }
+  }
+
+  fit();
+  draw();
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){ fit(); draw(); }).observe(cv);
+  } else {
+    window.addEventListener('resize', function(){ fit(); draw(); });
+  }
+  setInterval(function(){ step(); draw(); }, 640);
+  window.__redrawChain = draw;
+  window.__fitChain = fit;
+})();
+
+/* ================= 左下：屎山代码匀速滚动 ================= */
+(function(){
+  var src = document.getElementById('codeSrc');
+  var vp = document.getElementById('codeViewport');
+  if(!src || !vp) return;
+
+  var KW = ['int','long','short','char','double','float','void','bool','auto','signed','unsigned',
+    'const','static','inline','template','typename','class','struct','union','enum','namespace',
+    'using','public','private','protected','virtual','override','friend','operator','new','delete',
+    'return','if','else','for','while','do','break','continue','switch','case','default','goto',
+    'true','false','nullptr','sizeof','this','try','catch','throw','constexpr','mutable','explicit'];
+  var TYPE = ['size_t','string','queue','vector','pair','map','set','priority_queue','complex'];
+
+  var TOKEN_RE = /("(?:[^"\\]|\\.)*")|(\/\/[^\n]*)|(0x[0-9a-fA-F]+)|(\d+(?:\.\d+)?)|([A-Za-z_][A-Za-z0-9_]*)|(\s+)|(.)/g;
+
+  function esc(t){
+    return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function hlLine(line){
+    var out = '', m;
+    TOKEN_RE.lastIndex = 0;
+    while((m = TOKEN_RE.exec(line)) !== null){
+      var t = m[0];
+      if(m[1]) out += '<span class="c-str">' + esc(t) + '</span>';
+      else if(m[2]) out += '<span class="c-cmt">' + esc(t) + '</span>';
+      else if(m[3] || m[4]) out += '<span class="c-num">' + esc(t) + '</span>';
+      else if(m[5]){
+        if(KW.indexOf(t) >= 0) out += '<span class="c-kw">' + esc(t) + '</span>';
+        else if(TYPE.indexOf(t) >= 0) out += '<span class="c-typ">' + esc(t) + '</span>';
+        else out += esc(t);
+      } else out += esc(t);
+    }
+    return out;
+  }
+
+  var raw = src.textContent.replace(/\r/g, '');
+  var body = raw.split('\n').map(hlLine).join('\n');
+  var block = '<pre class="code">' + body + '</pre>';
+
+  vp.innerHTML = '<div id="codeTrack">' + block + block + '</div>';
+  var track = document.getElementById('codeTrack');
+  if(!track) return;
+
+  var SPEED = 24;
+  function tune(){
+    var h = track.scrollHeight;
+    var half = h / 2;
+    var dur = Math.max(8, half / SPEED);
+    track.style.animationDuration = dur.toFixed(2) + 's';
+  }
+  tune();
+  setTimeout(tune, 60);
+  track.classList.add('run');
+  window.__tuneCode = tune;
+})();
+
+/* ================= 右侧：乱跳乱滚的图论演示 ================= */
+(function(){
+  var cv = document.getElementById('rt-canvas');
+  if(!cv) return;
+  var ctx = cv.getContext('2d');
+  var hud = document.getElementById('hud');
+  var W = 0, H = 0, DPR = 1;
+  var N = 46;
+  var nodes = [];
+  var frame = 0;
+  var dArr, parArr, visArr;
+  var dragIdx = -1;
+  var mstW = 0;
+  var edgeCount = 0;
+
+  var cntF = document.getElementById('cntF');
+  var cntW = document.getElementById('cntW');
+  var cntN = document.getElementById('cntN');
+
+  function fit(){
+    DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    var r = cv.getBoundingClientRect();
+    var nw = Math.max(10, r.width), nh = Math.max(10, r.height);
+    W = nw; H = nh;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function init(){
+    nodes = [];
+    var reds = [3,12,21,30], blues = [7,16,25,34];
+    for(var i = 0; i < N; i++){
+      var t = reds.indexOf(i) >= 0 ? 1 : (blues.indexOf(i) >= 0 ? 2 : 0);
+      nodes.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
+        r: 15 + Math.random() * 11, t: t,
+        ang: Math.random() * 6.28, spin: (Math.random() - 0.5) * 0.16
+      });
+    }
+    dArr = new Float64Array(N); parArr = new Int32Array(N); visArr = new Uint8Array(N);
+    if(cntF) cntF.textContent = String(reds.length);
+    if(cntW) cntW.textContent = String(blues.length);
+    if(cntN) cntN.textContent = String(N - reds.length - blues.length);
+  }
+
+  function physics(){
+    for(var i = 0; i < N; i++){
+      var n = nodes[i];
+      n.vx += (Math.random() - 0.5) * 1.35;
+      n.vy += (Math.random() - 0.5) * 1.35;
+      n.vx += (Math.random() - 0.5) * 1.35;
+      var sp = Math.hypot(n.vx, n.vy);
+      var MAX = 9.5;
+      if(sp > MAX){ n.vx = n.vx / sp * MAX; n.vy = n.vy / sp * MAX; }
+      if(sp < 1.3){ n.vx *= 1.7; n.vy *= 1.7; }
+      n.x += n.vx; n.y += n.vy;
+      if(n.x < n.r){ n.x = n.r; n.vx = Math.abs(n.vx); }
+      if(n.x > W - n.r){ n.x = W - n.r; n.vx = -Math.abs(n.vx); }
+      if(n.y < n.r){ n.y = n.r; n.vy = Math.abs(n.vy); }
+      if(n.y > H - n.r){ n.y = H - n.r; n.vy = -Math.abs(n.vy); }
+      n.ang += n.spin;
+    }
+    if(frame % 34 === 0){
+      for(var k = 0; k < 3; k++){
+        var nn = nodes[Math.floor(Math.random() * N)];
+        nn.vx += (Math.random() - 0.5) * 26;
+        nn.vy += (Math.random() - 0.5) * 26;
+      }
+    }
+  }
+
+  function prim(){
+    dArr.fill(Infinity); visArr.fill(0); parArr.fill(-1);
+    dArr[0] = 0;
+    for(var it = 0; it < N; it++){
+      var u = -1, best = Infinity;
+      for(var i = 0; i < N; i++){
+        if(!visArr[i] && dArr[i] < best){ best = dArr[i]; u = i; }
+      }
+      if(u < 0) break;
+      visArr[u] = 1;
+      for(var v = 0; v < N; v++){
+        if(visArr[v]) continue;
+        var dx = nodes[u].x - nodes[v].x, dy = nodes[u].y - nodes[v].y;
+        var dd = dx * dx + dy * dy;
+        if(dd < dArr[v]){ dArr[v] = dd; parArr[v] = u; }
+      }
+    }
+    var w = 0;
+    for(var j = 0; j < N; j++){ if(parArr[j] >= 0) w += Math.sqrt(dArr[j]); }
+    return w;
+  }
+
+  var RANGE = 138;
+
+  function draw(){
+    if(!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+
+    var line = PAL['--line'] || '#645929';
+    var text = PAL['--text'] || '#ded7b2';
+    var dim  = PAL['--dim']  || '#9b9470';
+    var node = PAL['--node'] || '#8a8358';
+    var fire = PAL['--fire'] || '#ff3b0a';
+    var wat  = PAL['--water']|| '#00b3ff';
+    var glow = PAL['--glow'] || '#c2b275';
+
+    ctx.save();
+    ctx.globalAlpha = 0.16;
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 1;
+    var gs = Math.max(36, Math.round(W / 14));
+    for(var x = gs; x < W; x += gs){
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for(var y = gs; y < H; y += gs){
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    ctx.restore();
+
+    edgeCount = 0;
+    ctx.save();
+    for(var i = 0; i < N; i++){
+      for(var j = i + 1; j < N; j++){
+        var dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if(d < RANGE){
+          edgeCount++;
+          ctx.globalAlpha = 0.22 * (1 - d / RANGE) + 0.05;
+          ctx.strokeStyle = dim;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+
+    mstW = prim();
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    for(var k = 0; k < N; k++){
+      if(parArr[k] < 0) continue;
+      var p = nodes[k], q = nodes[parArr[k]];
+      var col = glow;
+      if(p.t === 1 || q.t === 1) col = fire;
+      else if(p.t === 2 || q.t === 2) col = wat;
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = 0.9;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 9;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    }
+    ctx.restore();
+
+    for(var m = 0; m < N; m++){
+      var nd = nodes[m];
+      ctx.beginPath();
+      if(nd.t === 1){ ctx.fillStyle = fire; ctx.shadowColor = fire; ctx.shadowBlur = 14; }
+      else if(nd.t === 2){ ctx.fillStyle = wat; ctx.shadowColor = wat; ctx.shadowBlur = 14; }
+      else { ctx.fillStyle = PAL['--fill'] || 'rgba(0,0,0,.28)'; ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; }
+      ctx.arc(nd.x, nd.y, nd.r, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = (nd.t === 0) ? node : (nd.t === 1 ? fire : wat);
+      ctx.beginPath(); ctx.arc(nd.x, nd.y, nd.r, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.save();
+      ctx.translate(nd.x, nd.y);
+      ctx.rotate(nd.ang);
+      ctx.strokeStyle = (nd.t === 0) ? node : (nd.t === 1 ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.75)');
+      ctx.globalAlpha = 0.75;
+      ctx.lineWidth = 1.2;
+      for(var s = 0; s < 3; s++){
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        var aa = s * 2.094;
+        ctx.lineTo(Math.cos(aa) * (nd.r - 3), Math.sin(aa) * (nd.r - 3));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.font = '12.5px Consolas, monospace';
+    ctx.fillStyle = dim;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Kruskal: 边按权排序 -> 并查集判环 -> 取 n-1 条', 12, H - 36);
+    ctx.fillText('Prim: O(V^2) 密图 · 每轮取离树最近点', 12, H - 18);
+    frame++;
+  }
+
+  function loop(){
+    physics();
+    draw();
+    if(frame % 12 === 0 && hud){
+      hud.innerHTML = 'V=' + N + ' E=' + edgeCount + '<br>MST=' + mstW.toFixed(1);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* 拖动 */
+  function pick1(x, y){
+    var best = -1, bd = 1e9;
+    for(var i = 0; i < N; i++){
+      var dx = nodes[i].x - x, dy = nodes[i].y - y;
+      var d = dx * dx + dy * dy;
+      if(d < bd){ bd = d; best = i; }
+    }
+    return (bd < 2600) ? best : -1;
+  }
+  cv.addEventListener('pointerdown', function(e){
+    var r = cv.getBoundingClientRect();
+    dragIdx = pick1(e.clientX - r.left, e.clientY - r.top);
+    if(dragIdx >= 0){ cv.classList.add('grabbing'); try{ cv.setPointerCapture(e.pointerId); }catch(err){} }
+  });
+  cv.addEventListener('pointermove', function(e){
+    if(dragIdx < 0) return;
+    var r = cv.getBoundingClientRect();
+    var n = nodes[dragIdx];
+    n.x = e.clientX - r.left; n.y = e.clientY - r.top;
+    n.vx = 0; n.vy = 0;
+  });
+  function release(e){
+    if(dragIdx >= 0){
+      var n = nodes[dragIdx];
+      n.vx = (Math.random() - 0.5) * 12; n.vy = (Math.random() - 0.5) * 12;
+    }
+    dragIdx = -1;
+    cv.classList.remove('grabbing');
+  }
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', release);
+
+  fit();
+  init();
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){ fit(); }).observe(cv);
+  } else {
+    window.addEventListener('resize', fit);
+  }
+  loop();
+})();
+
+/* ================= 右上：线段树（模拟游戏台阶） ================= */
+(function(){
+  var cv = document.getElementById('seg-canvas');
+  if(!cv) return;
+  var ctx = cv.getContext('2d');
+  var rangeEl = document.getElementById('seg-range');
+  var W = 0, H = 0, DPR = 1, frame = 0;
+  var LEAF = 8;
+  var LV = 4;
+  var CYC = 320;
+  var nodes = [];
+  var cov = [], path = [], upd = [];
+  var ql = 2, qr = 5, upIdx = 3;
+  var lastPhase = -1, lastSub = -1;
+
+  function buildTree(){
+    nodes = [];
+    (function rec(l, r, d, parent){
+      var id = nodes.length;
+      var nd = { id: id, l: l, r: r, d: d, par: parent, L: -1, R: -1,
+                 cx: 0, cy: 0, w: 0, h: 0, ph: Math.random() * 6.283 };
+      nodes.push(nd);
+      if(parent >= 0){
+        if(nodes[parent].L < 0) nodes[parent].L = id;
+        else nodes[parent].R = id;
+      }
+      if(l === r) return;
+      var mid = (l + r) >> 1;
+      rec(l, mid, d + 1, id);
+      rec(mid + 1, r, d + 1, id);
+    })(1, LEAF, 0, -1);
+    LV = nodes[nodes.length - 1].d + 1;
+  }
+
+  function layout(){
+    if(!W || !H) return;
+    var padX = 12, padTop = 12, padBot = 14;
+    var rowH = (H - padTop - padBot) / LV;
+    for(var d = 0; d < LV; d++){
+      var cnt = 1 << d;
+      var slotW = (W - 2 * padX) / cnt;
+      var bw = Math.max(22, Math.min(slotW * 0.68, 96));
+      var bh = Math.max(16, Math.min(rowH * 0.52, 34));
+      var k = 0;
+      for(var i = 0; i < nodes.length; i++){
+        var nd = nodes[i];
+        if(nd.d !== d) continue;
+        nd.w = bw; nd.h = bh;
+        nd.cx = padX + (k + 0.5) * slotW;
+        nd.cy = padTop + d * rowH + rowH * 0.5;
+        k++;
+      }
+    }
+  }
+
+  function fit(){
+    DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    var r = cv.getBoundingClientRect();
+    W = Math.max(10, r.width); H = Math.max(10, r.height);
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    layout();
+  }
+
+  function pickQuery(){
+    var a = 1 + Math.floor(Math.random() * LEAF);
+    var b = 1 + Math.floor(Math.random() * LEAF);
+    if(a > b){ var t = a; a = b; b = t; }
+    ql = a; qr = b;
+    upIdx = 1 + Math.floor(Math.random() * LEAF);
+  }
+
+  function markQuery(){
+    cov = []; path = []; upd = [];
+    (function rec(id){
+      var nd = nodes[id];
+      if(nd.r < ql || nd.l > qr) return;
+      if(ql <= nd.l && nd.r <= qr){ cov[id] = 1; return; }
+      path[id] = 1;
+      rec(nd.L); rec(nd.R);
+    })(0);
+  }
+
+  function markUpdate(){
+    upd = [];
+    (function rec(id){
+      var nd = nodes[id];
+      upd[id] = 1;
+      if(nd.l === nd.r) return;
+      var mid = (nd.l + nd.r) >> 1;
+      if(upIdx <= mid) rec(nd.L); else rec(nd.R);
+    })(0);
+  }
+
+  function step(){
+    var p = frame % CYC;
+    var ph = p < 70 ? 1 : (p < 220 ? 2 : (p < 290 ? 3 : 4));
+    if(ph !== lastPhase){
+      lastPhase = ph; lastSub = -1;
+      if(ph === 3) markUpdate();
+      if(ph === 1 || ph === 4){ cov = []; path = []; upd = []; }
+    }
+    if(ph === 2){
+      var sub = Math.floor((p - 70) / 75);
+      if(sub !== lastSub){ lastSub = sub; pickQuery(); markQuery(); }
+    }
+  }
+
+  function roundRect(x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw(){
+    if(!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+    var line = PAL['--line'] || '#645929';
+    var text = PAL['--text'] || '#f1ebcd';
+    var dim  = PAL['--dim']  || '#c4bc93';
+    var nodeC= PAL['--node'] || '#b6ae7c';
+    var fire = PAL['--fire'] || '#ff3b0a';
+    var wat  = PAL['--water']|| '#00b3ff';
+    var glow = PAL['--glow'] || '#dccd8d';
+    var fill = PAL['--fill'] || 'rgba(0,0,0,.34)';
+
+    var p = frame % CYC;
+    var building = p < 70;
+
+    /* 台阶基准线 */
+    ctx.save();
+    ctx.strokeStyle = line;
+    ctx.globalAlpha = 0.17;
+    ctx.lineWidth = 1;
+    for(var d = 0; d < LV; d++){
+      var by = 0;
+      for(var ii = 0; ii < nodes.length; ii++){
+        if(nodes[ii].d === d){ by = nodes[ii].cy + nodes[ii].h / 2 + 5; break; }
+      }
+      ctx.beginPath(); ctx.moveTo(9, by); ctx.lineTo(W - 9, by); ctx.stroke();
+    }
+    ctx.restore();
+
+    /* 树边 */
+    ctx.save();
+    ctx.lineCap = 'round';
+    for(var i = 0; i < nodes.length; i++){
+      var nd = nodes[i];
+      if(nd.L < 0) continue;
+      var hl = cov[i] || path[i] || upd[i];
+      for(var s = 0; s < 2; s++){
+        var cid = s === 0 ? nd.L : nd.R;
+        if(cid < 0) continue;
+        var c = nodes[cid];
+        ctx.strokeStyle = hl ? glow : dim;
+        ctx.globalAlpha = hl ? 0.85 : 0.32;
+        ctx.lineWidth = hl ? 2 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(nd.cx, nd.cy + nd.h / 2);
+        ctx.lineTo(c.cx, c.cy - c.h / 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    /* 节点 */
+    for(var j = 0; j < nodes.length; j++){
+      var nd2 = nodes[j];
+      var a = 1;
+      if(building){
+        var th = (LV - 1 - nd2.d) * 16;
+        a = Math.max(0, Math.min(1, (p - th) / 14));
+        if(a <= 0) continue;
+      }
+      var bob = Math.sin(frame * 0.035 + nd2.ph) * 2.2;
+      var x = nd2.cx - nd2.w / 2;
+      var y = nd2.cy + bob - nd2.h / 2;
+
+      var stroke = nodeC, fillS = fill, shadow = null, lw = 1.6;
+      if(cov[j]){ fillS = 'rgba(255,59,10,.28)'; stroke = fire; shadow = fire; lw = 2.4; }
+      else if(path[j]){ fillS = 'rgba(0,179,255,.16)'; stroke = wat; shadow = wat; lw = 2.2; }
+      else if(upd[j] && lastPhase === 3){ fillS = 'rgba(255,255,255,.10)'; stroke = glow; shadow = glow; lw = 2.2; }
+
+      ctx.save();
+      ctx.globalAlpha = a * (0.9 + 0.1 * Math.sin(frame * 0.1 + nd2.ph));
+      roundRect(x, y, nd2.w, nd2.h, Math.min(6, nd2.h / 4));
+      ctx.fillStyle = fillS;
+      ctx.fill();
+      if(shadow){ ctx.shadowColor = shadow; ctx.shadowBlur = 10; }
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      var fs = Math.max(8.5, Math.min(nd2.w * 0.30, 12));
+      ctx.font = fs.toFixed(1) + 'px Consolas, monospace';
+      ctx.fillStyle = (cov[j] || path[j] || (upd[j] && lastPhase === 3)) ? text : dim;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      var lbl = (nd2.l === nd2.r) ? ('a' + nd2.l) : (nd2.l + '-' + nd2.r);
+      ctx.fillText(lbl, nd2.cx, y + nd2.h / 2);
+      ctx.restore();
+    }
+
+    if(rangeEl && frame % 6 === 0){
+      var tag = 'query [' + ql + ', ' + qr + ']';
+      if(lastPhase === 3) tag = 'update a[' + upIdx + ']';
+      else if(lastPhase === 1) tag = 'build ...';
+      rangeEl.textContent = tag;
+    }
+    frame++;
+  }
+
+  function loop(){
+    step();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  buildTree();
+  fit();
+  if(window.ResizeObserver){
+    new ResizeObserver(function(){ fit(); }).observe(cv);
+  } else {
+    window.addEventListener('resize', fit);
+  }
+  loop();
+})();
+
+/* 主题变化后重绘静态画布 */
+var _origSetVars = setVars;
+setVars = function(v){
+  _origSetVars(v);
+  if(window.__fitChain) window.__fitChain();
+  if(window.__redrawChain) window.__redrawChain();
+  if(window.__tuneCode) window.__tuneCode();
+};
+
+})();
+</script>
+</body>
+</html>
